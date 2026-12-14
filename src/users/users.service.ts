@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { CreateUserDto, UserRole } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
 import { plainToInstance } from 'class-transformer';
+import { LoginDto } from './dto/login.dto.js';
 export interface User {
  id: number;
  name: string;
@@ -75,4 +76,18 @@ export class UsersService {
  }
  this.users.splice(userIndex, 1);
  }
+async login(loginDto: LoginDto) {
+    const user = this.users.find((u) => u.email === loginDto.email);
+    if (!user || user.password !== loginDto.password) {
+      throw new UnauthorizedException('Email atau password salah');
+    }
+
+    return {
+      access_token: `mock-jwt-token-${user.id}-${Date.now()}`,
+      token_type: 'Bearer',
+      user: plainToInstance(UserResponseDto, user, {
+        excludeExtraneousValues: true,
+      }),
+    };
+  }
 }
